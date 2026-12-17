@@ -100,12 +100,7 @@ void SetNameTagsVisibility(bool v) {
 // 0x40 -- duplicate value, appears just to be a copy of 0x3c
 
 bool GetUIVisibility() {
-    if (!GameVersionSafe) throw("Call to unsafe dev method");
-    auto interfaceUi = GetSpecialInterfaceUI(GetApp());
-    if (interfaceUi !is null) {
-        return Dev::GetOffsetUint32(interfaceUi, UIVisOffset) == 1;
-    }
-    return true;
+    return UI::IsGameUIVisible();
 }
 
 void SetUIVisibility(bool v) {
