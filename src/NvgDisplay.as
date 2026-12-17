@@ -13,7 +13,7 @@ void RenderNvgOSD() {
 
     if (!S_RenderOSD_HudOff && !UI::IsGameUIVisible()) return;
 
-    vec2 screen = vec2(Draw::GetWidth(), Draw::GetHeight());
+    vec2 screen = Display::GetSize();
     vec2 pos = S_OSD_PositionPct / 100. * screen;
     float fs = S_OSD_SizePct / 100. * screen.y;
 
