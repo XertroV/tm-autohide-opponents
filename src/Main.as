@@ -1,11 +1,3 @@
-bool GameVersionSafe = false;
-const string[] KnownSafeVersions = {
-        "2024-03-19_14_47", "2024-02-26_11_36",
-        "2023-11-15_11_56", "2024-01-10_12_53",
-        "2024-04-30_16_52", "2025-07-04_14_15",
-        "2025-12-19_19_41",
-        "--end--"
-    };
 string LocalUsersLogin = GetLocalLogin();
 
 /**
@@ -17,12 +9,11 @@ string LocalUsersLogin = GetLocalLogin();
 
 void Main() {
     startnew(CacheLocalLoginWhenAvailable);
-    EnsureGameVersionCompatibility();
-    if (!GameVersionSafe) {
-        WarnBadGameVersion();
-    }
+
+    CheckAndSetGameVersionSafe();
     // yield here so it can be overridden in settings
     while (!GameVersionSafe) yield();
+
     // main stuff
     startnew(WatchForUiSeqChanges);
     startnew(WatchForGameModeChanges);
@@ -30,18 +21,6 @@ void Main() {
         S_ShownInitSettings = true;
         ShowWindow = true;
     }
-}
-
-string TmGameVersion = "";
-void EnsureGameVersionCompatibility() {
-    TmGameVersion = GetApp().SystemPlatform.ExeVersion;
-    GameVersionSafe = KnownSafeVersions.Find(TmGameVersion) > -1;
-    if (GameVersionSafe) return;
-    GameVersionSafe = GetStatusFromOpenplanet();
-}
-
-void WarnBadGameVersion() {
-    NotifyWarning("Game version ("+TmGameVersion+") not marked as compatible with this version of the plugin -- will be inactive!\n\nChecking new versions is a manual process and avoids crashing your game after an update.");
 }
 
 void CacheLocalLoginWhenAvailable() {
@@ -65,9 +44,9 @@ void NotifyError(const string &in msg) {
     UI::ShowNotification(Meta::ExecutingPlugin().Name + ": Error", msg, vec4(.9, .3, .1, .3), 15000);
 }
 
-void NotifyWarning(const string &in msg) {
+void NotifyWarning(const string &in msg, const int time = 15000) {
     warn(msg);
-    UI::ShowNotification(Meta::ExecutingPlugin().Name + ": Warning", msg, vec4(.9, .6, .2, .3), 15000);
+    UI::ShowNotification(Meta::ExecutingPlugin().Name + ": Warning", msg, vec4(.9, .6, .2, .3), time);
 }
 
 /** Called when a setting in the settings panel was changed.

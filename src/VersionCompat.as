@@ -1,11 +1,65 @@
+bool GameVersionSafe = false;
+const string[] KnownSafeVersions = {
+    "2026-12-01_21_31"
+};
+const string configUrl = "https://openplanet.dev/plugin/autohideopponents/config/version-compat";
+
+[Setting hidden]
+string S_SavedOkayGameVersion = "";
+
+/**
+ * New version checklist:
+ * - Update KnownSafeVersions
+ * - Update JSON config on site
+ * - Update info toml min version
+ */
+
+void CheckAndSetGameVersionSafe() {
+    EnsureGameVersionCompatibility();
+    if (!GameVersionSafe) {
+        WarnBadGameVersion();
+        return;
+    }
+}
+
+string TmGameVersion = "";
+void EnsureGameVersionCompatibility() {
+    if (GameVersionSafe) return;
+    TmGameVersion = GetApp().SystemPlatform.ExeVersion;
+    GameVersionSafe = KnownSafeVersions.Find(TmGameVersion) > -1;
+    if (GameVersionSafe) return;
+    bool fromOpenplanet = GetStatusFromOpenplanet();
+    trace("Got GameVersionSafe status: " + fromOpenplanet);
+    GameVersionSafe = GameVersionSafe
+        || fromOpenplanet
+        || TmGameVersion == S_SavedOkayGameVersion;
+}
+
+void WarnBadGameVersion() {
+    NotifyWarning(
+        "This plugin has not been verified to work properly with this game version (" + TmGameVersion + "), "
+        "therefore it's currently disabled.\n\nThere's nothing you need to do - checking new game updates is a "
+        "manual process done by the developer that avoids crashing your game.\n\nTo use the plugin anyway, "
+        "check the last tab of its settings.",
+        20000
+    );
+}
+
+bool requestStarted = true;
+bool requestEnded = true;
 
 bool GetStatusFromOpenplanet() {
-    auto req = Net::HttpGet("https://openplanet.dev/plugin/autohideopponents/config/version-compat");
+    // string configUrl = "https://openplanet.dev/plugin/" + Meta::ExecutingPlugin().ID + "/config/version-compat";
+    trace('Version Compat URL: ' + configUrl);
+    auto req = Net::HttpGet(configUrl);
+    requestStarted = true;
+    requestEnded = false;
     while (!req.Finished()) yield();
     if (req.ResponseCode() != 200) {
         warn('getting plugin enabled status: code: ' + req.ResponseCode() + '; error: ' + req.Error() + '; body: ' + req.String());
-        return RetryGetStatus(1000);
+        return RetryGetStatus(2000);
     }
+    requestEnded = true;
     try {
         auto j = Json::Parse(req.String());
         auto myVer = Meta::ExecutingPlugin().Version;
@@ -14,7 +68,7 @@ bool GetStatusFromOpenplanet() {
         return j[myVer].HasKey(TmGameVersion);
     } catch {
         warn("exception: " + getExceptionInfo());
-        return RetryGetStatus(1000);
+        return RetryGetStatus(2000);
     }
 }
 
@@ -30,4 +84,38 @@ bool RetryGetStatus(uint delay) {
     }
     trace('retrying...');
     return GetStatusFromOpenplanet();
+}
+
+[SettingsTab name="Game Version Check" icon="ExclamationTriangle" order=99]
+void OverrideGameSafetyCheck_Settings() {
+    UI::Text("Game version safe? " + tostring(GameVersionSafe));
+    UI::Text("Check request started: " + tostring(requestStarted));
+    UI::Text("Check request ended: " + tostring(requestEnded));
+    if (!GameVersionSafe) {
+        if (UI::Button("Disable safety features and run anyway")) {
+            OverrideGameSafetyCheck_AutoHideOpponents();
+        }
+        UI::SetItemTooltip("Temporary. Lasts until you restart the game.");
+
+        if (UI::Button("Disable safety features and run and remember game version")) {
+            OverrideGameSafetyCheck_AutoHideOpponents();
+            S_SavedOkayGameVersion = TmGameVersion;
+        }
+        UI::SetItemTooltip("Permanent. Lasts until the game is updated.");
+    }
+
+    if (GameVersionSafe && S_SavedOkayGameVersion == TmGameVersion) {
+        if (UI::Button("Forget remembered game version")) {
+            S_SavedOkayGameVersion = "";
+            NotifyWarning("Reload plugin!");
+        }
+    }
+}
+
+void OverrideGameSafetyCheck_AutoHideOpponents(bool safe = true) {
+    GameVersionSafe = safe;
+}
+
+bool IsGameVersionSafe_AutoHideOpponents() {
+    return GameVersionSafe;
 }
