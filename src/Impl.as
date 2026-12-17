@@ -20,46 +20,6 @@ uint NameTagVisOffset = 0x28;
 uint UIVisOffset = 0x3c;
 uint UIVisKeyOffset = 0x1c;
 
-
-// updated 2023-04-28: +0x8 to both.
-uint SpecialUserProfileWrapperOffset = 0x20;
-uint SpecialUserProfileOffset = 0x28;
-
-
-CGameUserProfile@ GetSpecialUserProfile(CGameCtnApp@ app) {
-    try {
-        return GetSpecialUserProfileWrapper(app).ProfileNew;
-    } catch {}
-    return null;
-    // if (!GameVersionSafe) throw("Call to unsafe dev method");
-    // auto appTy = Reflection::GetType("CTrackMania");
-    // auto rootMapM = appTy.GetMember("RootMap");
-    // // orig 0x3a0 = 0x358 + 0x48
-    // auto off1 = rootMapM.Offset + 0x48;
-    // int[] offsets = {off1, 0, SpecialUserProfileOffset, GhostVisOffset};
-    // auto fakeNod1 = Dev::GetOffsetNod(app, offsets[0]);
-    // auto fakeNod2 = Dev::GetOffsetNod(fakeNod1, offsets[1]);
-    // auto nod3 = Dev::GetOffsetNod(fakeNod2, offsets[2]);
-    // return cast<CGameUserProfile>(nod3);
-}
-
-CGameUserProfileWrapper@ GetSpecialUserProfileWrapper(CGameCtnApp@ app) {
-    // try {
-    //     return cast<CGameManiaPlanet>(GetApp()).ManiaPlanetScriptAPI.UserMgr.Users[0].Config;
-    // } catch {}
-    // return null;
-    if (!GameVersionSafe) throw("Call to unsafe dev method");
-    auto appTy = Reflection::GetType("CTrackMania");
-    auto rootMapM = appTy.GetMember("RootMap");
-    // orig 0x3a0
-    auto off1 = rootMapM.Offset + 0x48;
-    int[] offsets = {off1, 0, SpecialUserProfileWrapperOffset, OpponentVisOffset};
-    auto fakeNod1 = Dev::GetOffsetNod(app, offsets[0]);
-    auto fakeNod2 = Dev::GetOffsetNod(fakeNod1, offsets[1]);
-    auto nod3 = Dev::GetOffsetNod(fakeNod2, offsets[2]);
-    return cast<CGameUserProfileWrapper>(nod3);
-}
-
 CSmArenaInterfaceUI@ GetSpecialInterfaceUI(CGameCtnApp@ app) {
     if (!GameVersionSafe) throw("Call to unsafe dev method");
     return cast<CSmArenaInterfaceUI>(Dev::GetOffsetNod(app.Network, 0x158));
@@ -70,22 +30,22 @@ CSmArenaInterfaceUI@ GetSpecialInterfaceUI(CGameCtnApp@ app) {
 
 bool GetGhostVisibility() {
     if (!GameVersionSafe) throw("Call to unsafe dev method");
-    return Dev::GetOffsetUint32(GetSpecialUserProfile(GetApp()), GhostVisOffset) == 1;
+    return Dev::GetOffsetUint32(GetApp().CurrentProfile.ProfileNew, GhostVisOffset) == 1;
 }
 
 void SetGhostVisibility(bool v) {
     if (!GameVersionSafe) throw("Call to unsafe dev method");
-    Dev::SetOffset(GetSpecialUserProfile(GetApp()), GhostVisOffset, uint(v ? 1 : 0));
+    Dev::SetOffset(GetApp().CurrentProfile.ProfileNew, GhostVisOffset, uint(v ? 1 : 0));
 }
 
 bool GetSecNameTagsVisibility() {
     if (!GameVersionSafe) throw("Call to unsafe dev method");
-    return Dev::GetOffsetUint32(GetSpecialUserProfile(GetApp()), SecondaryNameTagVisOffset) == 1;
+    return Dev::GetOffsetUint32(GetApp().CurrentProfile.ProfileNew, SecondaryNameTagVisOffset) == 1;
 }
 
 void SetSecNameTagsVisibility(bool v) {
     if (!GameVersionSafe) throw("Call to unsafe dev method");
-    Dev::SetOffset(GetSpecialUserProfile(GetApp()), SecondaryNameTagVisOffset, uint(v ? 1 : 0));
+    Dev::SetOffset(GetApp().CurrentProfile.ProfileNew, SecondaryNameTagVisOffset, uint(v ? 1 : 0));
 }
 
 // Special User Profile Wrapper
@@ -93,13 +53,13 @@ void SetSecNameTagsVisibility(bool v) {
 OpponentsVisibility GetOpponentsVisibility() {
     if (!GameVersionSafe) throw("Call to unsafe dev method");
     // return OpponentsVisibility(int(GetSpecialUserProfileWrapper(GetApp()).Online_DefaultOpponentVisibility));
-    return OpponentsVisibility(Dev::GetOffsetUint32(GetSpecialUserProfileWrapper(GetApp()), OpponentVisOffset));
+    return OpponentsVisibility(Dev::GetOffsetUint32(GetApp().CurrentProfile, OpponentVisOffset));
 }
 
 void SetOpponentsVisibility(OpponentsVisibility v) {
     if (!GameVersionSafe) throw("Call to unsafe dev method");
     trace('setting opponents visibility: ' + tostring(v));
-    GetSpecialUserProfileWrapper(GetApp()).Online_DefaultOpponentVisibility = CGameUserProfileWrapper::EPlayerVisibility(int(v));
+    GetApp().CurrentProfile.Online_DefaultOpponentVisibility = CGameUserProfileWrapper::EPlayerVisibility(int(v));
     // Dev::SetOffset(GetSpecialUserProfileWrapper(GetApp()), OpponentVisOffset, uint(v));
 }
 
