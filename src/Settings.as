@@ -272,7 +272,7 @@ bool S_SecondWhen() {
     bool ret = UI::Button("Reset");
     UI::TableNextColumn();
     UI::AlignTextToFramePadding();
-    UI::Text("Specing:");
+    UI::Text("Spectating:");
     return ret;
 }
 
@@ -478,19 +478,19 @@ void Render_CurrentVis() {
         SetGhostVisibility(!GetGhostVisibility());
     }
     UI::SameLine();
-    UI::Text("Ghosts Visibile: " + tostring(GetGhostVisibility()));
+    UI::Text("Ghosts Visible: " + tostring(GetGhostVisibility()));
     UI::AlignTextToFramePadding();
     if (UI::Button("Toggle##GetNameTagsVisibility")) {
         SetNameTagsVisibility(!GetNameTagsVisibility());
     }
     UI::SameLine();
-    UI::Text("Name Tags Visibile: " + tostring(GetNameTagsVisibility()));
+    UI::Text("Name Tags Visible: " + tostring(GetNameTagsVisibility()));
     UI::AlignTextToFramePadding();
     if (UI::Button("Toggle##GetUIVisibility")) {
         SetUIVisibility(!GetUIVisibility());
     }
     UI::SameLine();
-    UI::Text("UI Visibile: " + tostring(GetUIVisibility()));
+    UI::Text("UI Visible: " + tostring(GetUIVisibility()));
 }
 
 
